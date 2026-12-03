@@ -1,0 +1,73 @@
+body { --champagne:#ead6ae; --edge:rgba(218,196,152,.25); --glass:rgba(13,27,24,.72);background:#07100e; }
+body[data-theme="ice"] { --champagne:#dce8fc; --edge:rgba(181,210,239,.26); --glass:rgba(12,22,39,.73); }
+#ui-layer { padding-top:clamp(14px,3vh,34px); }
+h1 { font:400 clamp(27px,4.1vw,58px)/1.12 'Cinzel',Baskerville,Georgia,serif;letter-spacing:.065em;color:var(--champagne);background:none;-webkit-text-fill-color:currentColor;text-shadow:0 2px 19px #c9aa6b42; }
+.controls-wrapper {top:clamp(76px,12vh,128px);right:clamp(10px,2vw,32px);padding:12px;border:1px solid var(--edge);border-radius:13px; gap:8px;background:var(--glass);box-shadow:0 10px 40px #0004;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);max-height:70vh;overflow:auto;color:var(--champagne); }
+.controls-wrapper .btn-group {align-items:stretch;gap:5px;width:176px;}
+.controls-wrapper .control-btn,.panel-toggle {font:12px/1.3 system-ui,sans-serif;letter-spacing:.04em;color:var(--champagne);border:1px solid var(--edge);border-radius:6px;background:transparent;cursor:pointer;min-width:0;padding:8px 10px;backdrop-filter:none;}
+.tree-styles button {flex:1;}
+.controls-wrapper .control-btn.active,.controls-wrapper .control-btn:hover {background:#decba72b;color:var(--champagne);box-shadow:none;}
+.panel-toggle {font-size:11px;border:0;padding:3px 5px;}
+.controls-wrapper .hint-text {max-width:165px;line-height:1.6;color:var(--champagne);opacity:.7;}
+.controls-wrapper.collapsed .btn-group,.controls-wrapper.collapsed .hint-text {display:none;}
+body.viewing-photos .controls-wrapper .btn-group > :not(#slideshow-btn):not(#immerse),body.viewing-photos .hint-text {display:none;}
+body.immersive #ui-layer,body.immersive #webcam-wrapper,body.immersive #debug-info,body.immersive #msg-box {display:none!important;}
+body.immersive {cursor:none;}
+@media(max-width:700px){.controls-wrapper{top:12px;right:8px;padding:8px;}h1{margin-top:44px;}}
+
+body.viewing-photos .controls-wrapper #immerse { visibility:visible; }
+body.viewing-photos .controls-wrapper:not(.collapsed) .btn-group {display:flex;flex-direction:row;width:auto;}
+
+/* Gilded small caps with an engraved flourish, sized to clear the tree topper. */
+#ui-layer h1 {
+    position:relative;
+    font:500 clamp(28px,4.2vw,70px)/1.06 'Cinzel',Baskerville,'Times New Roman',serif;
+    font-variant:small-caps;letter-spacing:.052em;
+    color:#edc77d;
+    background:linear-gradient(#fff3c5 8%,#e1b665 40%,#fff1c2 54%,#d09a47 80%,#f9dfa0 100%);
+    background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 1px 0 #54300b) drop-shadow(0 0 5px #f9bd5460);
+    text-shadow:none;
+}
+#ui-layer h1::after {
+    content:"";display:block;width:58%;height:clamp(9px,1.4vh,16px);margin:2px auto 0;
+    background:center/100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 18'%3E%3Cg fill='none' stroke='%23d9af69' stroke-width='1'%3E%3Cpath d='M5 12C44-9 63 24 94 10S124 4 133 9M275 12C236-9 217 24 186 10S156 4 147 9M30 9C63 20 74 4 85 7M250 9C217 20 206 4 195 7'/%3E%3C/g%3E%3Cpath fill='%23ffe1a0' d='m140 2 3 7-3 7-3-7z'/%3E%3C/svg%3E");
+}
+
+/* Original artwork above the live scene; all controls remain real HTML. */
+#ui-layer {padding-top:1.35vh}
+#ui-layer h1 {margin:0;width:min(44.3vw,80vh);min-width:min(78vw,370px);background:none;filter:none;opacity:1;}
+#ui-layer h1::after {display:none}
+#reference-title {display:block;width:100%;height:auto}
+.controls-wrapper {top:11.7%;right:1.1%;border-radius:20px;padding:22px 12px 12px;overflow:visible;
+    background:linear-gradient(145deg,#0a272ce8,#0b1724eb 65%,#30262bd9);border:1px solid #bb975a;}
+.controls-wrapper .control-btn {border-radius:30px;border-color:#9f814d;color:#ffda8c;padding:9px 12px;
+    font-weight:600;background:linear-gradient(125deg,#132a2b99,#181e2a99);}
+.controls-wrapper .btn-group {width:clamp(145px,11.7vw,210px);gap:7px}
+.controls-wrapper .tree-styles {border:1px solid #846e47;border-radius:24px;gap:0;}
+.controls-wrapper .tree-styles button {border:0;}
+.controls-wrapper .control-btn.active {background:linear-gradient(110deg,#fff1b1,#eeb553);color:#382411;}
+.panel-toggle {position:absolute;right:0;top:-16px;width:32px;height:32px;background:#16252b;
+    color:#f2c572;border:1px solid #c5a36a;border-radius:50%;font-size:18px;line-height:1;}
+.controls-wrapper.collapsed {width:0;height:0;padding:0;border:0;}
+.controls-wrapper .hint-text {display:none;}
+#mode-bar .mode-btn {border-radius:50%;color:#ffd989;border-color:#e5b864;background:linear-gradient(#302d25dd,#121820ee);}
+@media(max-width:700px){.controls-wrapper{top:32px;right:10px;}#ui-layer h1{margin-top:15px;}}
+.mode-btn:nth-child(1){--sprite-x:-723px;}
+.mode-btn:nth-child(2){--sprite-x:-804px;}
+.mode-btn:nth-child(3){--sprite-x:-886px;}
+#mode-bar .mode-btn::before {
+    content:"";position:absolute;inset:0;border-radius:50%;background-image:url('./christmas-reference.png');
+    background-size:1672px 941px;background-position:var(--sprite-x) -832px;
+    width:63px;height:63px;left:50%;top:50%;transform:translate(-50%,-50%) scale(.8);
+}
+#mode-bar .mode-btn {position:relative;overflow:hidden;}
+body.viewing-photos #mode-bar .mode-btn::before {transform:translate(-50%,-50%) scale(.58);}
+#slideshow-btn{--icon-y:-208px;} #music-btn{--icon-y:-264px;} #cam-btn{--icon-y:-319px;}
+.controls-wrapper label:has(#folder-input){--icon-y:-375px;}
+.controls-wrapper label:has(#file-input){--icon-y:-430px;}
+.controls-wrapper :is(#slideshow-btn,#music-btn,#cam-btn,label.control-btn)::before {
+    content:"";flex:0 0 26px;height:24px; margin-right:5px;
+    background:url('./christmas-reference.png') -1472px var(--icon-y) / 1672px 941px;
+    mix-blend-mode:lighten;
+}

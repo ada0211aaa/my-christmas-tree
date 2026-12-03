@@ -46,6 +46,16 @@
         
         .ui-hidden { opacity: 0 !important; pointer-events: none !important; }
 
+        body.viewing-photos .controls-wrapper { top: 8px; right: 10px; }
+        body.viewing-photos .controls-wrapper .btn-group > :not(#slideshow-btn),
+        body.viewing-photos .hint-text, body.viewing-photos h1,
+        body.viewing-photos #webcam-wrapper, body.viewing-photos #footer-stats { visibility: hidden; }
+        body.viewing-photos #mode-bar { bottom: 4px; }
+        body.viewing-photos #mode-bar .mode-btn { width: 36px; height: 36px; }
+
+        .tree-styles { display: flex; align-items: center; gap: 4px; }
+        .tree-styles .control-btn { min-width: 64px; padding: 9px 12px; }
+
         /* Loading */
         #loader {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
@@ -145,16 +155,34 @@
         
         /* Webcam feedback */
         #webcam-wrapper {
-            position: absolute; bottom: 100px; left: 20px;         
-            width: 120px; height: 90px;
-            border: 1px solid rgba(212, 175, 55, 0.5); 
-            box-shadow: 0 0 20px rgba(0,0,0,0.9);
-            border-radius: 4px; overflow: hidden; 
-            opacity: 0; pointer-events: none;
-            z-index: 50; background: #000;
-            transition: opacity 0.5s ease; 
+            --preview-size: 160px;
+            position: fixed; inset: 0; z-index: 50;
+            user-select: none; pointer-events: none;
         }
-        #webcam { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+        #webcam-wrapper.ui-hidden { visibility: hidden; }
+        .webcam-star {
+            --star: polygon(50% 1%, 65% 30%, 99% 36%, 75% 60%, 81% 96%,
+                            50% 79%, 19% 96%, 25% 60%, 1% 36%, 35% 30%);
+            position: absolute; top: 0; left: 0; width: 160px; height: 160px;
+            translate: clamp(0px, var(--drag-x, 16px), calc(100vw - var(--preview-size)))
+                       clamp(0px, var(--drag-y, calc(100vh - var(--preview-size) - 136px)), calc(100vh - var(--preview-size)));
+            transform: scale(var(--preview-scale, 1)); transform-origin: top left;
+            will-change: transform; pointer-events: auto; clip-path: var(--star);
+            background: linear-gradient(135deg, #fff3b0, #c09432 55%, #ffe7a2);
+            display: grid; place-items: center; cursor: grab; touch-action: none;
+        }
+        .webcam-star:active { cursor: grabbing; }
+        #webcam {
+            width: 96%; height: 96%; object-fit: cover; transform: scaleX(-1);
+            clip-path: var(--star); pointer-events: none; background: #172033;
+        }
+        .webcam-controls {
+            position: absolute; left: 12px; bottom: 88px; pointer-events: auto;
+            display: flex; align-items: center; gap: 8px; padding: 0 10px;
+            background: #101929e8; border-radius: 20px;
+            color: #f5df9e; font: 12px sans-serif;
+        }
+        #webcam-size { width: min(220px, 60vw); height: 40px; touch-action: none; margin: 0; accent-color: #d4af37; }
 
         #debug-info {
             position: absolute; bottom: 5px; left: 5px;
@@ -267,6 +295,7 @@
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap');
     </style>
 
+    <link rel="stylesheet" href="./scene-panel.css">
     <script type="importmap">
         {
             "imports": {
@@ -282,6 +311,7 @@
     <div id="loader">
         <div class="spinner"></div>
         <div class="loader-text">正在点亮圣诞树…</div>
+        <button id="open-tree" class="control-btn" style="margin-top:16px" hidden>点亮圣诞树 ♪</button>
     </div>
     
     <div id="msg-box"></div>
@@ -289,10 +319,18 @@
     <div id="canvas-container"></div>
 
     <div id="ui-layer">
-        <h1>Merry Christmas</h1>
+        <h1 aria-label="Merry Christmas"><canvas id="reference-title" width="740" height="167" aria-hidden="true"></canvas></h1>
         
         <div class="controls-wrapper">
-            <div class="btn-group">
+            <button type="button" class="panel-toggle" id="panel-toggle" aria-controls="scene-options" aria-expanded="true">收起 −</button>
+            <div class="btn-group" id="scene-options">
+                <div class="tree-styles" role="group" aria-label="圣诞树风格">
+                    <button type="button" class="control-btn active" data-tree-style="gold" aria-pressed="true" title="暖金圣诞树，点击重播开场">暖金</button>
+                    <button type="button" class="control-btn" data-tree-style="ice" aria-pressed="false" title="冰蓝圣诞树，点击重播开场">冰蓝</button>
+                </div>
+                <button type="button" class="control-btn" id="slideshow-btn" aria-pressed="false">循环展示照片</button>
+                <button type="button" class="control-btn" id="music-btn">♫ 播放圣诞背景乐</button>
+                <button type="button" class="control-btn" id="immerse" title="Esc、双击或长按画面退出">全屏沉浸</button>
                 <div class="control-btn" id="cam-btn">📷 开启手势控制</div>
                 <label class="control-btn">
                     选择照片文件夹
@@ -304,7 +342,7 @@
                 </label>
             </div>
             <!-- 【修改】添加了 Press 'S' for Stats 的提示 -->
-            <div class="hint-text">拖动旋转 · 点击查看照片 · 按 S 键切换访客统计</div>
+            <div class="hint-text">拖动旋转 · 点击查看照片<br>沉浸模式下长按或按 Esc 退出</div>
         </div>
 
         <!-- 触屏模式切换按钮 -->
@@ -347,18 +385,30 @@
         </div>
     </div>
 
-    <div id="webcam-wrapper">
-        <video id="webcam" autoplay playsinline webkit-playsinline></video>
+    <div id="webcam-wrapper" hidden>
+        <div class="webcam-star" title="拖动星星调整位置">
+            <video id="webcam" autoplay playsinline webkit-playsinline></video>
+        </div>
+        <label class="webcam-controls">大小
+            <input id="webcam-size" type="range" min="96" step="1" max="160" value="160" aria-label="摄像头预览大小">
+        </label>
     </div>
     <div id="debug-info">拖动旋转，轻点照片查看大图</div>
 
+    <audio id="christmas-music" src="./mr-broken-heart-intro.mp3" preload="auto"></audio>
     <script type="module">
         import * as THREE from 'three';
         import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
         import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { createForestScene } from './forest-scene.js';
+        import { adaptiveQuality, setupSceneControls } from './scene-controls.js';
+        import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+        import { placeFlyingPhoto, flightProgress, createPhotoScrim } from './photo-flight.js';
+        import { batchScatterParticles } from './scatter-batches.js';
+        import { createTreeStyles } from './tree-styles.js';
         import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
         import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'; 
-        import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+        import { createGestureDetector } from './gesture-detector.js';
 
         // --- 核心配置 ---
         const CONFIG = {
@@ -371,14 +421,14 @@
             },
             particles: {
                 count: 1500,     
-                dustCount: 2000, 
-                snowCount: 1000,
+                dustCount: innerWidth < 720 ? 380 : 760, 
+
                 treeHeight: 24,  
                 treeRadius: 8    
             },
             camera: { z: 50 },
             preload: {
-                autoScanLocal: true,
+                autoScanLocal: false,
                 scanCount: 200, 
                 images: []
             }
@@ -400,7 +450,8 @@
         let photoMeshGroup = new THREE.Group();
         let handLandmarker, video;
         let caneTexture; 
-        let snowSystem;
+        const reindeer = [];
+        let forest, quality, updatePhotoScrim;
         let raycaster = new THREE.Raycaster();
         let mouse = new THREE.Vector2();
         
@@ -409,35 +460,164 @@
         let isCameraRunning = false;
 
         // 全局暴露给HTML按钮调用
+        const slideshowButton = document.getElementById('slideshow-btn');
+        const photoChime = new Audio('./photo-chime.wav');
+        photoChime.volume = 0.36;
+        // 250 ms to open, 1000 ms to view, 250 ms to return.
+        const slideMs = 1500;
+        const maxSlides = 10;
+        const slideshow = { active: false, count: 0, pages: 0, page: -1, start: 0, phase: 0, slots: new Map() };
+
+        function refreshSlideshowLabel() {
+            const count = slideshow.active ? slideshow.count : photoMeshGroup.children.length;
+            const seconds = Math.min(count, maxSlides) * slideMs / 1000;
+            const action = slideshow.active ? '停止循环' : '循环展示照片';
+            slideshowButton.textContent = count ? `${action} · ${count} 张 / ${seconds} 秒` : action;
+        }
+
+        function showPhoto(mesh) {
+            if (STATE.mode === 'FOCUS' && STATE.focusTarget === mesh) return;
+            STATE.mode = 'FOCUS';
+            STATE.focusTarget = mesh;
+            photoChime.currentTime = 0;
+            photoChime.play().catch(() => {});
+        }
+
+        function stopSlideshow() {
+            slideshow.active = false;
+            slideshow.slots.clear();
+            refreshSlideshowLabel();
+            slideshowButton.setAttribute('aria-pressed', 'false');
+        }
+
         window.setMode = (mode) => {
+            stopSlideshow();
             if (mode === 'FOCUS_RANDOM') {
-                STATE.mode = 'FOCUS';
-                const photos = particleSystem.filter(p => p.type === 'PHOTO');
-                if (photos.length) STATE.focusTarget = photos[Math.floor(Math.random()*photos.length)].mesh;
+                const photos = photoMeshGroup.children;
+                if (photos.length) showPhoto(photos[Math.floor(Math.random() * photos.length)]);
+                else showMsg('请先选择照片');
             } else {
                 STATE.mode = mode;
-                if (mode === 'TREE') STATE.focusTarget = null;
+                STATE.focusTarget = null;
             }
         };
 
+        slideshowButton.addEventListener('click', () => {
+            if (slideshow.active) return window.setMode('TREE');
+            if (!photoMeshGroup.children.length) return showMsg('请先选择照片');
+            slideshow.active = true;
+            slideshow.start = performance.now();
+            beginSlideshowRound();
+            slideshowButton.setAttribute('aria-pressed', 'true');
+            updateSlideshow(slideshow.start);
+        });
+
+        function beginSlideshowRound() {
+            slideshow.count = photoMeshGroup.children.length;
+            slideshow.pages = Math.min(slideshow.count, maxSlides);
+            slideshow.page = -1;
+            refreshSlideshowLabel();
+        }
+
+        function updateSlideshow(now) {
+            if (!slideshow.active) return;
+            let elapsed = now - slideshow.start;
+            const roundMs = slideshow.pages * slideMs;
+            if (elapsed >= roundMs) {
+                elapsed %= roundMs;
+                slideshow.start = now - elapsed;
+                beginSlideshowRound();
+            }
+            const page = Math.floor(elapsed / slideMs);
+            if (page !== slideshow.page) {
+                slideshow.page = page;
+                const first = Math.floor(page * slideshow.count / slideshow.pages);
+                const end = Math.floor((page + 1) * slideshow.count / slideshow.pages);
+                slideshow.slots.clear();
+                for (let i = first; i < end; i++) {
+                    slideshow.slots.set(photoMeshGroup.children[i], i - first);
+                }
+                showPhoto(photoMeshGroup.children[first]);
+            }
+            slideshow.phase = elapsed % slideMs;
+            if (slideshow.phase >= 1250) {
+                STATE.mode = 'TREE';
+                STATE.focusTarget = null;
+            }
+        }
+
         async function init() {
             initThree();
+            updatePhotoScrim = createPhotoScrim(scene);
             setupEnvironment(); 
             setupLights();
             createTextures();
             createParticles(); 
             createDust();
-            createSnow();
+            updateScatterBatches = batchScatterParticles(mainGroup, particleSystem);
+            createReindeer();
+            forest = createForestScene(scene, -CONFIG.particles.treeHeight / 2 - 0.9);
+            forest.theme('gold');
             loadPredefinedImages();
             setupPostProcessing();
+            quality = adaptiveQuality(renderer, composer);
+            setupSceneControls();
             setupEvents();
-            setupTouchAndClick(); 
+            setupTouchAndClick();
+            setupWebcamPreview(); 
             
             const loader = document.getElementById('loader');
-            loader.style.opacity = 0;
-            setTimeout(() => loader.remove(), 800);
-
-            animate();
+            const music = document.getElementById('christmas-music');
+            const musicButton = document.getElementById('music-btn');
+            let inOpening = true;
+            let manuallyPaused = false;
+            function playMusic() {
+                music.play().catch(() => {
+                    treeStyles.followOpeningAudio(null);
+                    musicButton.textContent = '♫ 播放音乐';
+                });
+            }
+            function startBackground() {
+                if (!inOpening) return;
+                inOpening = false;
+                treeStyles.followOpeningAudio(null);
+                music.src = './christmas-bells.mp3';
+                music.loop = true;
+                music.volume = 0.38;
+                if (!manuallyPaused) playMusic();
+                else musicButton.textContent = '♫ 播放圣诞背景乐';
+            }
+            music.addEventListener('ended', startBackground, { once: true });
+            music.addEventListener('playing', () => {
+                musicButton.textContent = inOpening ? '♫ 暂停音乐' : '♫ 暂停圣诞背景乐';
+            });
+            musicButton.addEventListener('click', () => {
+                manuallyPaused = !music.paused;
+                if (manuallyPaused) {
+                    music.pause();
+                    treeStyles.followOpeningAudio(null);
+                    musicButton.textContent = '♫ 播放音乐';
+                } else playMusic();
+            });
+            const enter = document.getElementById('open-tree');
+            loader.querySelector('.spinner').hidden = true;
+            loader.querySelector('.loader-text').textContent = '圣诞树准备好了';
+            function beginOpening() {
+                loader.remove();
+                treeStyles.select('gold');
+                treeStyles.followOpeningAudio(music.paused ? null : music);
+                animate();
+                setTimeout(() => {
+                    if (music.paused || music.error || music.readyState < 2) startBackground();
+                }, 4050);
+            }
+            // Browsers with autoplay permission can enter immediately.
+            music.play().then(beginOpening, () => {
+                enter.hidden = false;
+                enter.addEventListener('click', () => {
+                    music.play().then(beginOpening, beginOpening);
+                }, { once: true });
+            });
         }
 // <!--
 //   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
@@ -474,7 +654,7 @@
                 mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
                 mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
                 raycaster.setFromCamera(mouse, camera);
-                const intersects = raycaster.intersectObjects(mainGroup.children, true);
+                const intersects = raycaster.intersectObjects(photoMeshGroup.children, true);
                 let clickedPhoto = null;
                 for (let hit of intersects) {
                     let obj = hit.object;
@@ -485,13 +665,10 @@
                     if (particle) { clickedPhoto = particle; break; }
                 }
                 if (clickedPhoto) {
-                    STATE.mode = 'FOCUS';
-                    STATE.focusTarget = clickedPhoto.mesh;
-                } else {
-                    if (STATE.mode === 'FOCUS') {
-                        STATE.mode = 'TREE';
-                        STATE.focusTarget = null;
-                    }
+                    stopSlideshow();
+                    showPhoto(clickedPhoto.mesh);
+                } else if (STATE.mode === 'FOCUS' || slideshow.active) {
+                    window.setMode('TREE');
                 }
             });
             let lastTap = 0;
@@ -499,7 +676,7 @@
                 const currentTime = new Date().getTime();
                 const tapLength = currentTime - lastTap;
                 if (tapLength < 300 && tapLength > 0) {
-                    STATE.mode = (STATE.mode === 'SCATTER') ? 'TREE' : 'SCATTER';
+                    window.setMode(STATE.mode === 'SCATTER' ? 'TREE' : 'SCATTER');
                     e.preventDefault();
                 }
                 lastTap = currentTime;
@@ -512,30 +689,74 @@
 //   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
 //   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
 // --> 
+        function sceneFov() {
+            const aspect = innerWidth / innerHeight;
+            return Math.max(45, 2 * Math.atan(13.5 / (CONFIG.camera.z * aspect)) * 180 / Math.PI);
+        }
+
         function initThree() {
             const container = document.getElementById('canvas-container');
             scene = new THREE.Scene();
             scene.background = new THREE.Color(CONFIG.colors.bg);
-            scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.015);
-            camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
-            camera.position.set(0, 2, CONFIG.camera.z); 
+            scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.0075);
+            camera = new THREE.PerspectiveCamera(sceneFov(), window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 0.6, CONFIG.camera.z); 
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-            renderer.toneMapping = THREE.ReinhardToneMapping; 
-            renderer.toneMappingExposure = 2.2; 
+            renderer.toneMapping = THREE.ACESFilmicToneMapping; 
+            renderer.toneMappingExposure = 1.12; 
             container.appendChild(renderer.domElement);
             mainGroup = new THREE.Group();
             scene.add(mainGroup);
         }
 
+        function createReindeer() {
+            new THREE.TextureLoader().load('./reindeer-frames.png', atlas => {
+                atlas.colorSpace = THREE.SRGBColorSpace;
+                for (let i = 0; i < 3; i++) {
+                    const map = i === 0 ? atlas : atlas.clone();
+                    map.generateMipmaps = false;
+                    map.minFilter = THREE.LinearFilter;
+                    map.needsUpdate = true;
+                    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+                        map, transparent: true, depthWrite: false
+                    }));
+                    sprite.scale.set(2.7 - i * 0.15, (2.7 - i * 0.15) * 240 / 256, 1);
+                    reindeer.push(sprite);
+                    scene.add(sprite);
+                }
+            });
+        }
+
+        function updateReindeer(time) {
+            reindeer.forEach((sprite, i) => {
+                sprite.visible = STATE.mode === 'TREE' && !slideshow.active;
+                if (!sprite.visible) return;
+                const angle = time * 0.48 - i * 0.78;
+                sprite.position.set(
+                    10.7 * Math.sin(angle),
+                    -CONFIG.particles.treeHeight / 2 - 0.84 + sprite.scale.y / 2 + 0.10 * Math.abs(Math.sin(time * 8 + i)),
+                    9.9 * Math.cos(angle)
+                );
+                const frame = (Math.floor(time / 0.09) + i * 5) % 16;
+                const facingRight = Math.cos(angle) >= 0;
+                const map = sprite.material.map;
+                map.repeat.set(facingRight ? 0.25 : -0.25, 0.25);
+                map.offset.set((frame % 4 + (facingRight ? 0 : 1)) / 4, (3 - Math.floor(frame / 4)) / 4);
+            });
+        }
+
         function setupEnvironment() {
             const pmremGenerator = new THREE.PMREMGenerator(renderer);
-            scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+            const room = new RoomEnvironment();
+            scene.environment = pmremGenerator.fromScene(room, 0.055).texture;
+            pmremGenerator.dispose();
+            room.dispose();
         }
 
         function setupLights() {
-            const ambient = new THREE.AmbientLight(0xffffff, 0.6); 
+            const ambient = new THREE.HemisphereLight(0xf7e8cd, 0x637a78, 0.82); 
             scene.add(ambient);
             const innerLight = new THREE.PointLight(0xffaa00, 2, 20);
             innerLight.position.set(0, 5, 0);
@@ -546,7 +767,7 @@
             const spotBlue = new THREE.SpotLight(0x6688ff, 800); 
             spotBlue.position.set(-30, 20, -30);
             scene.add(spotBlue);
-            const fill = new THREE.DirectionalLight(0xffeebb, 0.8);
+            const fill = new THREE.DirectionalLight(0xffeebb, 0.65);
             fill.position.set(0, 0, 50);
             scene.add(fill);
         }
@@ -554,10 +775,12 @@
         function setupPostProcessing() {
             const renderScene = new RenderPass(scene, camera);
             const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
-            bloomPass.threshold = 0.65; bloomPass.strength = 0.5; bloomPass.radius = 0.4;
+            bloomPass.threshold = 1.02; bloomPass.strength = 0.24; bloomPass.radius = 0.32;
             composer = new EffectComposer(renderer);
             composer.addPass(renderScene);
+            composer.addPass(forest.reflection);
             composer.addPass(bloomPass);
+            composer.addPass(new OutputPass());
         }
 
         function createTextures() {
@@ -573,52 +796,6 @@
             caneTexture = new THREE.CanvasTexture(canvas);
             caneTexture.wrapS = THREE.RepeatWrapping; caneTexture.wrapT = THREE.RepeatWrapping;
             caneTexture.repeat.set(3, 3);
-        }
-
-        function createSnow() {
-            const geometry = new THREE.BufferGeometry();
-            const vertices = []; const velocities = [];
-            const canvas = document.createElement('canvas');
-            canvas.width = 32; canvas.height = 32;
-            const context = canvas.getContext('2d');
-            context.fillStyle = 'white'; context.beginPath();
-            context.arc(16, 16, 16, 0, Math.PI * 2); context.fill();
-            const snowTexture = new THREE.CanvasTexture(canvas);
-            for (let i = 0; i < CONFIG.particles.snowCount; i++) {
-                vertices.push(THREE.MathUtils.randFloatSpread(100), THREE.MathUtils.randFloatSpread(60), THREE.MathUtils.randFloatSpread(60));
-                velocities.push(Math.random() * 0.2 + 0.1, Math.random() * 0.05);
-            }
-            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-            geometry.setAttribute('userData', new THREE.Float32BufferAttribute(velocities, 2));
-            const material = new THREE.PointsMaterial({
-                color: 0xffffff, size: 0.4, map: snowTexture, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false
-            });
-            snowSystem = new THREE.Points(geometry, material);
-            scene.add(snowSystem);
-        }
-// <!--
-//   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
-//   - @Author: wp/electronicminer
-//   - @Date: 2025-12-08
-//   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
-//   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
-// --> 
-        function updateSnow() {
-            if (!snowSystem) return;
-            const positions = snowSystem.geometry.attributes.position.array;
-            const userData = snowSystem.geometry.attributes.userData.array;
-            for (let i = 0; i < CONFIG.particles.snowCount; i++) {
-                const fallSpeed = userData[i * 2];
-                positions[i * 3 + 1] -= fallSpeed;
-                const swaySpeed = userData[i * 2 + 1];
-                positions[i * 3] += Math.sin(clock.elapsedTime * 2 + i) * swaySpeed * 0.1;
-                if (positions[i * 3 + 1] < -30) {
-                    positions[i * 3 + 1] = 30;
-                    positions[i * 3] = THREE.MathUtils.randFloatSpread(100);
-                    positions[i * 3 + 2] = THREE.MathUtils.randFloatSpread(60);
-                }
-            }
-            snowSystem.geometry.attributes.position.needsUpdate = true;
         }
 
         class Particle {
@@ -652,16 +829,30 @@
                 this.posScatter.set(rScatter * Math.sin(phi) * Math.cos(theta), rScatter * Math.sin(phi) * Math.sin(theta), rScatter * Math.cos(phi));
             }
             update(dt, mode, focusTargetMesh) {
-                let target = (mode === 'SCATTER') ? this.posScatter : this.posTree;
-                if (mode === 'FOCUS') {
-                    if (this.mesh === focusTargetMesh) {
-                        const desiredWorldPos = new THREE.Vector3(0, 2, 35);
-                        const invMatrix = new THREE.Matrix4().copy(mainGroup.matrixWorld).invert();
-                        target = desiredWorldPos.applyMatrix4(invMatrix);
-                    } else target = this.posScatter;
-                }
-                const lerpSpeed = (mode === 'FOCUS' && this.mesh === focusTargetMesh) ? 5.0 : 2.0; 
-                this.mesh.position.lerp(target, lerpSpeed * dt);
+                const slot = this.type === 'PHOTO' ? slideshow.slots.get(this.mesh) : undefined;
+                if (slideshow.active && slot === undefined) mode = 'TREE';
+                let target = mode === 'SCATTER' ? this.posScatter : this.posTree;
+                const focused = mode === 'FOCUS' && this.mesh === focusTargetMesh;
+                let focusScale = 4.5;
+                if (focused || slot !== undefined) {
+                    const point = new THREE.Vector3(0, camera.position.y, 35);
+                    const viewHeight = 2 * (camera.position.z - point.z) * Math.tan(camera.fov * Math.PI / 360);
+                    const availableHeight = viewHeight * Math.max(0.45, 1 - 104 / window.innerHeight);
+                    const { frameWidth, frameHeight } = this.mesh.userData;
+                    const layout = focusLayout(slot === undefined ? 1 : slideshow.slots.size,
+                        slot ?? 0, viewHeight * camera.aspect * 0.96, availableHeight, frameWidth, frameHeight);
+                    if (slot !== undefined) {
+                        placeFlyingPhoto(this, layout, slideshow.phase, slot, slideshow.slots.size, camera);
+                        return;
+                    }
+                    point.x += layout.x;
+                    point.y += layout.y;
+                    focusScale = layout.scale;
+                    target = mainGroup.worldToLocal(point);
+                } else if (mode === 'FOCUS') target = this.posScatter;
+                const fastPhoto = slideshow.active && this.type === 'PHOTO';
+                const blend = fastPhoto ? 1 - Math.exp(-32 * dt) : (focused ? 5 : 2) * dt;
+                this.mesh.position.lerp(target, blend);
                 if (mode === 'SCATTER') {
                     this.mesh.rotation.x += this.spinSpeed.x * dt;
                     this.mesh.rotation.y += this.spinSpeed.y * dt;
@@ -676,17 +867,39 @@
                         this.mesh.rotation.y += 0.5 * dt; 
                     }
                 }
-                if (mode === 'FOCUS' && this.mesh === focusTargetMesh) this.mesh.lookAt(camera.position); 
+                if (this.type === 'PHOTO') {
+                    this.mesh.userData.imagePlane.layers.set(focused ? 1 : 0);
+                    if (focused) {
+                        this.mesh.parent.getWorldQuaternion(this.mesh.quaternion);
+                        this.mesh.quaternion.invert().multiply(camera.quaternion);
+                    }
+                } 
                 let s = this.baseScale;
                 if (this.isDust) {
                     s = this.baseScale * (0.8 + 0.4 * Math.sin(clock.elapsedTime * 4 + this.mesh.id));
                     if (mode === 'TREE') s = 0; 
                 } else if (mode === 'SCATTER' && this.type === 'PHOTO') s = this.baseScale * 2.5; 
                 else if (mode === 'FOCUS') {
-                    if (this.mesh === focusTargetMesh) s = 4.5; else s = this.baseScale * 0.8; 
+                    if (focused) s = focusScale; else s = this.baseScale * 0.8; 
                 }
-                this.mesh.scale.lerp(new THREE.Vector3(s,s,s), 4*dt);
+                this.mesh.scale.setScalar(THREE.MathUtils.lerp(this.mesh.scale.x, s, fastPhoto ? blend : 4*dt));
             }
+        }
+
+        function focusLayout(count, slot, width, height, frameWidth, frameHeight) {
+            const triangle = count === 3;
+            const cols = triangle ? 2 : Math.min(count, Math.max(1, Math.round(Math.sqrt(count * width / height))));
+            const rows = Math.ceil(count / cols);
+            const row = triangle ? Number(slot > 0) : Math.floor(slot / cols);
+            const rowCount = triangle ? row + 1 : Math.min(cols, count - row * cols);
+            const col = triangle ? Math.max(0, slot - 1) : slot % cols;
+            const cellWidth = width / cols;
+            const cellHeight = height / rows;
+            return {
+                x: (col - (rowCount - 1) / 2) * cellWidth,
+                y: ((rows - 1) / 2 - row) * cellHeight,
+                scale: 0.96 * Math.min(cellWidth / frameWidth, cellHeight / frameHeight)
+            };
         }
 
         function updatePhotoLayout() {
@@ -710,8 +923,9 @@
 //   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
 //   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
 // --> 
+        let treeStyles, updateScatterBatches;
         function createParticles() {
-            const sphereGeo = new THREE.SphereGeometry(0.5, 32, 32); 
+            const sphereGeo = new THREE.SphereGeometry(0.5, 16, 12); 
             const boxGeo = new THREE.BoxGeometry(0.55, 0.55, 0.55); 
             const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.5, 0), new THREE.Vector3(0, 0.3, 0), new THREE.Vector3(0.1, 0.5, 0), new THREE.Vector3(0.3, 0.4, 0)]);
             const candyGeo = new THREE.TubeGeometry(curve, 16, 0.08, 8, false);
@@ -729,7 +943,6 @@
                 else { mesh = new THREE.Mesh(candyGeo, candyMat); type = 'CANE'; }
                 const s = 0.4 + Math.random() * 0.5;
                 mesh.scale.set(s,s,s); mesh.rotation.set(Math.random()*6, Math.random()*6, Math.random()*6);
-                mainGroup.add(mesh);
                 particleSystem.push(new Particle(mesh, type, false));
             }
             const starShape = new THREE.Shape();
@@ -746,6 +959,20 @@
             const starMat = new THREE.MeshStandardMaterial({ color: 0xffdd88, emissive: 0xffaa00, emissiveIntensity: 1.0, metalness: 1.0, roughness: 0 });
             const star = new THREE.Mesh(starGeo, starMat);
             star.position.set(0, CONFIG.particles.treeHeight/2 + 1.2, 0);
+            treeStyles = createTreeStyles(mainGroup, scene, star,
+                { foliage: greenMat, metal: goldMat, bauble: redMat }, CONFIG.particles.treeHeight, CONFIG.particles.treeRadius);
+            const styleButtons = document.querySelectorAll('[data-tree-style]');
+            for (const button of styleButtons) {
+                button.addEventListener('click', () => {
+                    window.setMode('TREE');
+                    treeStyles.select(button.dataset.treeStyle);
+                    forest.theme(button.dataset.treeStyle);
+                    for (const choice of styleButtons) {
+                        choice.classList.toggle('active', choice === button);
+                        choice.setAttribute('aria-pressed', String(choice === button));
+                    }
+                });
+            }
             mainGroup.add(star);
             mainGroup.add(photoMeshGroup);
         }
@@ -756,7 +983,6 @@
             for(let i=0; i<CONFIG.particles.dustCount; i++) {
                  const mesh = new THREE.Mesh(geo, mat);
                  mesh.scale.setScalar(0.5 + Math.random());
-                 mainGroup.add(mesh);
                  particleSystem.push(new Particle(mesh, 'DUST', true));
             }
         }
@@ -771,16 +997,20 @@
                 if (aspect > 1) height = width / aspect; else width = height * aspect;
             }
             const photoGeo = new THREE.PlaneGeometry(width, height);
-            const photoMat = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
+            const photoMat = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide, fog: false, toneMapped: false });
             const photo = new THREE.Mesh(photoGeo, photoMat);
             photo.position.z = 0.04;
             const group = new THREE.Group();
             group.add(frame); group.add(photo);
+            group.userData.imagePlane = photo;
+            group.userData.frameWidth = 1.4 * width / 1.2;
+            group.userData.frameHeight = 1.4 * height / 1.2;
             frame.scale.set(width/1.2, height/1.2, 1);
             const s = 0.8; group.scale.set(s,s,s);
             photoMeshGroup.add(group);
             particleSystem.push(new Particle(group, 'PHOTO', false));
             updatePhotoLayout();
+            refreshSlideshowLabel();
         }
 
         function handleImageUpload(e) {
@@ -807,6 +1037,12 @@
 // --> 
         function loadPredefinedImages() {
             const loader = new THREE.TextureLoader();
+            for (const path of CONFIG.preload.images) {
+                loader.load(path, texture => {
+                    texture.colorSpace = THREE.SRGBColorSpace;
+                    addPhotoToScene(texture);
+                });
+            }
             if (CONFIG.preload.autoScanLocal) {
                 for (let i = 1; i <= CONFIG.preload.scanCount; i++) {
                     const pathJpg = `./images/(${i}).jpg`;
@@ -824,33 +1060,55 @@
             setTimeout(() => { box.style.display = 'none'; }, 3000);
         }
 
+        let cameraStarting = false;
+        let pinchHeld = false;
+        let detectionFailures = 0;
+
+        function stopFailedCamera(message) {
+            isCameraRunning = false;
+            clearTimeout(detectionTimer);
+            STATE.hand.detected = false;
+            pinchHeld = false;
+            for (const track of video.srcObject?.getTracks() || []) track.stop();
+            video.srcObject = null;
+            try { handLandmarker?.close(); }
+            catch (error) { console.warn("Camera cleanup:", error); }
+            handLandmarker = null;
+            document.getElementById('webcam-wrapper').hidden = true;
+            camBtn.classList.remove('active');
+            camBtn.innerText = "重试摄像头";
+            debugInfo.textContent = message;
+            showMsg(message);
+        }
+
         async function initMediaPipe() {
-            if (isCameraRunning) return;
+            if (isCameraRunning || cameraStarting) return;
+            cameraStarting = true;
             camBtn.innerText = "正在启动…";
             debugInfo.innerText = "正在加载手势识别模型…";
             video = document.getElementById('webcam');
             try {
-                const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm");
-                handLandmarker = await HandLandmarker.createFromOptions(vision, {
-                    baseOptions: { modelAssetPath: `https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`, delegate: "GPU" },
-                    runningMode: "VIDEO", numHands: 1
-                });
-                const constraints = { video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } } };
+                handLandmarker = await createGestureDetector();
+                const constraints = { video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 } } };
                 const stream = await navigator.mediaDevices.getUserMedia(constraints);
                 video.srcObject = stream;
-                video.addEventListener("loadeddata", predictWebcam);
-                document.getElementById('webcam-wrapper').style.opacity = 1;
+                detectionFailures = 0;
+                lastVideoTime = -1;
+                lastFreshFrame = performance.now();
+                document.getElementById('webcam-wrapper').hidden = false;
                 debugInfo.innerText = "请把手放在摄像头前";
                 camBtn.innerText = "手势控制已开启";
                 camBtn.classList.add('active');
                 isCameraRunning = true;
+                scheduleDetection();
             } catch(e) {
                 console.warn("Camera error:", e);
                 let msg = "手势控制启动失败，请检查网络和摄像头后重试。";
                 if (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') msg = "请在浏览器中允许使用摄像头。";
                 else if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') msg = "请通过 HTTPS 或本机地址打开页面以使用摄像头。";
-                debugInfo.innerText = msg; showMsg(msg);
-                camBtn.innerText = "重试摄像头";
+                stopFailedCamera(msg);
+            } finally {
+                cameraStarting = false;
             }
         }
 // <!--
@@ -860,21 +1118,69 @@
 //   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
 //   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
 // --> 
+        let resizingPreview = false;
         let lastVideoTime = -1;
+        let detectionTimer;
+        let lastFreshFrame = 0;
+        document.addEventListener('visibilitychange', () => {
+            lastFreshFrame = performance.now();
+            if (document.hidden) {
+                STATE.hand.detected = false;
+                pinchHeld = false;
+            }
+        });
+        function scheduleDetection(delay = 0) {
+            detectionTimer = setTimeout(predictWebcam, delay);
+        }
+
         async function predictWebcam() {
-            if (video.currentTime !== lastVideoTime) {
-                lastVideoTime = video.currentTime;
-                if (handLandmarker) {
-                    const result = handLandmarker.detectForVideo(video, performance.now());
-                    processGestures(result);
+            if (!isCameraRunning) return;
+            const now = performance.now();
+            if (document.hidden || resizingPreview || slideshow.active) {
+                STATE.hand.detected = false;
+                pinchHeld = false;
+                lastFreshFrame = now;
+                scheduleDetection(150);
+                return;
+            }
+            const track = video.srcObject?.getVideoTracks()[0];
+            if (!track || track.readyState === 'ended') {
+                stopFailedCamera("摄像头连接已结束，点「重试摄像头」重新连接。");
+                return;
+            }
+            if (track.muted || video.readyState < 2 || video.currentTime === lastVideoTime) {
+                if (now - lastFreshFrame > 6000) {
+                    stopFailedCamera("摄像头画面已中断，点「重试摄像头」重新连接。");
+                } else {
+                    scheduleDetection(30);
+                }
+                return;
+            }
+            lastVideoTime = video.currentTime;
+            lastFreshFrame = now;
+            try {
+                const result = await handLandmarker.detectForVideo(video, now);
+                if (!document.hidden && !slideshow.active && !resizingPreview) processGestures(result);
+                detectionFailures = 0;
+                const cost = performance.now() - now;
+                const renderTime = handLandmarker.synchronous ? cost * 1.5 : 8;
+                scheduleDetection(Math.max(renderTime, 55 - cost));
+            } catch (error) {
+                STATE.hand.detected = false;
+                detectionFailures++;
+                if (detectionFailures >= 3 || error.message === '识别响应超时') {
+                    console.warn("Gesture recognition stopped:", error);
+                    stopFailedCamera("手势识别已暂停，点「重试摄像头」可重新开启。");
+                } else {
+                    scheduleDetection(250 * detectionFailures);
                 }
             }
-            requestAnimationFrame(predictWebcam);
         }
 
         const modeLabels = { TREE: '圣诞树', SCATTER: '粒子散开', FOCUS: '照片特写' };
 
         function processGestures(result) {
+            if (slideshow.active) { STATE.hand.detected = false; return; }
             if (result.landmarks && result.landmarks.length > 0) {
                 STATE.hand.detected = true;
                 const lm = result.landmarks[0];
@@ -887,26 +1193,70 @@
                 let avgTipDist = 0; tips.forEach(t => avgTipDist += Math.hypot(t.x - wrist.x, t.y - wrist.y)); avgTipDist /= 4;
                 const pinchDist = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
                 const extensionRatio = avgTipDist / handSize; const pinchRatio = pinchDist / handSize;
-                debugInfo.innerText = `已识别手势 · ${modeLabels[STATE.mode]}`;
-                if (extensionRatio < 1.5) { STATE.mode = 'TREE'; STATE.focusTarget = null; }
-                else if (pinchRatio < 0.35) {
-                    if (STATE.mode !== 'FOCUS') {
-                        STATE.mode = 'FOCUS';
-                        const photos = particleSystem.filter(p => p.type === 'PHOTO');
-                        if (photos.length) STATE.focusTarget = photos[Math.floor(Math.random()*photos.length)].mesh;
+                if (extensionRatio < 1.5) {
+                    pinchHeld = false;
+                    STATE.mode = 'TREE';
+                    STATE.focusTarget = null;
+                } else {
+                    if (pinchRatio >= 0.48) pinchHeld = false;
+                    if (!pinchHeld && pinchRatio < 0.35) {
+                        pinchHeld = true;
+                        if (photoMeshGroup.children.length) window.setMode('FOCUS_RANDOM');
+                    } else if (!pinchHeld && extensionRatio > 1.7) {
+                        STATE.mode = 'SCATTER';
+                        STATE.focusTarget = null;
                     }
-                } else if (extensionRatio > 1.7) { STATE.mode = 'SCATTER'; STATE.focusTarget = null; }
+                }
+                const label = `已识别手势 · ${modeLabels[STATE.mode]}`;
+                if (debugInfo.textContent !== label) debugInfo.textContent = label;
             } else {
+                pinchHeld = false;
                 STATE.hand.detected = false;
             }
+        }
+
+        function setupWebcamPreview() {
+            const preview = document.getElementById('webcam-wrapper');
+            const star = preview.querySelector('.webcam-star');
+            const size = document.getElementById('webcam-size');
+            let drag = null;
+
+            function applySize() {
+                preview.style.setProperty('--preview-size', size.value + 'px');
+                preview.style.setProperty('--preview-scale', size.valueAsNumber / 160);
+            }
+            function updateLimit() {
+                size.max = Math.floor(Math.min(window.innerWidth, window.innerHeight) * 0.96);
+                applySize();
+            }
+            updateLimit();
+            size.addEventListener('input', applySize);
+            size.addEventListener('pointerdown', (event) => {
+                size.setPointerCapture(event.pointerId);
+                resizingPreview = true;
+            });
+            size.addEventListener('lostpointercapture', () => { resizingPreview = false; });
+            star.addEventListener('pointerdown', (event) => {
+                if (drag || event.button !== 0) return;
+                const bounds = star.getBoundingClientRect();
+                drag = { id: event.pointerId, x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+                star.setPointerCapture(event.pointerId);
+            });
+            star.addEventListener('pointermove', (event) => {
+                if (!drag || drag.id !== event.pointerId) return;
+                preview.style.setProperty('--drag-x', event.clientX - drag.x + 'px');
+                preview.style.setProperty('--drag-y', event.clientY - drag.y + 'px');
+            });
+            star.addEventListener('lostpointercapture', () => { drag = null; });
+            window.addEventListener('resize', updateLimit);
         }
 
         function setupEvents() {
             window.addEventListener('resize', () => {
                 camera.aspect = window.innerWidth / window.innerHeight;
+                camera.fov = sceneFov();
                 camera.updateProjectionMatrix();
-                renderer.setSize(window.innerWidth, window.innerHeight);
-                composer.setSize(window.innerWidth, window.innerHeight);
+                quality.resize();
             });
             document.getElementById('file-input').addEventListener('change', handleImageUpload);
             document.getElementById('folder-input').addEventListener('change', handleImageUpload);
@@ -934,13 +1284,18 @@
 // --> 
         function animate() {
             requestAnimationFrame(animate);
-            const dt = clock.getDelta();
+            const frameTime = clock.getDelta();
+            quality.sample(frameTime);
+            const dt = Math.min(frameTime, 0.1);
+            updateSlideshow(performance.now());
             if (STATE.hand.detected) {
                 if (STATE.mode === 'SCATTER') {
                     const targetRotY = STATE.hand.x * Math.PI * 0.9; 
                     const targetRotX = STATE.hand.y * Math.PI * 0.25;
-                    STATE.rotation.y += (targetRotY - STATE.rotation.y) * 3.0 * dt;
-                    STATE.rotation.x += (targetRotX - STATE.rotation.x) * 3.0 * dt;
+                    const angle = targetRotY - STATE.rotation.y;
+                    const shortestTurn = Math.atan2(Math.sin(angle), Math.cos(angle));
+                    STATE.rotation.y += shortestTurn * (1 - Math.exp(-8 * dt));
+                    STATE.rotation.x += (targetRotX - STATE.rotation.x) * (1 - Math.exp(-8 * dt));
                 } else {
                     STATE.rotation.y += 0.3 * dt;
                 }
@@ -955,9 +1310,31 @@
             }
             mainGroup.rotation.y = STATE.rotation.y;
             mainGroup.rotation.x = STATE.rotation.x;
-            particleSystem.forEach(p => p.update(dt, STATE.mode, STATE.focusTarget));
-            updateSnow();
+            for (const particle of particleSystem) {
+                if (particle.mesh.visible || particle.type === 'PHOTO') particle.update(dt, STATE.mode, STATE.focusTarget);
+            }
+            updateReindeer(clock.elapsedTime);
+            const showTree = STATE.mode === 'TREE' || slideshow.active;
+            const hideDeer = treeStyles.update(performance.now(), showTree, particleSystem, !slideshow.active);
+            updateScatterBatches(!showTree);
+            if (hideDeer) for (const deer of reindeer) deer.visible = false;
+            forest.update(clock.elapsedTime, camera, quality.ratio, quality.detail, STATE.mode === 'TREE');
+            updatePhotoScrim(slideshow.active ? flightProgress(slideshow.phase, 0, 1) : 0, camera);
+            const focused = slideshow.active || (STATE.mode === 'FOCUS' && STATE.focusTarget !== null);
+            document.body.classList.toggle('viewing-photos', focused || slideshow.active);
             composer.render();
+            if (focused) {
+                // Composite original photo colors after bloom, above snow and ornaments.
+                const background = scene.background;
+                scene.background = null;
+                renderer.autoClear = false;
+                renderer.clearDepth();
+                camera.layers.set(1);
+                renderer.render(scene, camera);
+                camera.layers.set(0);
+                renderer.autoClear = true;
+                scene.background = background;
+            }
         }
 // <!--
 //   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
