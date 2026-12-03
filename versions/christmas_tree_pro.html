@@ -1,16 +1,12 @@
 <!--
-  - @Project: Grand Luxury Tree - Christmas Edition
-  - @Author: wp/electronicminer qq:2013248845
-  - @Date: 2025-12-06
-  - @Description: An interactive 3D Christmas tree visualization with gesture control.
-  - 如需使用或分发，请务必保留此作者声明。
+  - 原始版本作者：wp/electronicminer（见 LICENSE）。
 -->
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Grand Luxury Tree - Christmas Edition</title>
+    <title>互动圣诞树 · 圣诞版</title>
     <style>
         /* 修改背景为深色渐变，不再是纯黑 */
         body { 
@@ -284,7 +280,7 @@
 
             animate();
         }
-// wp/electronicminer wish you a Merry Christmas!
+
         // --- 增强版图片加载系统 ---
         function loadPredefinedImages() {
             const loader = new THREE.TextureLoader();
@@ -394,7 +390,7 @@
             caneTexture.wrapT = THREE.RepeatWrapping;
             caneTexture.repeat.set(3, 3);
         }
-// wp/electronicminer wish you a Merry Christmas!
+
         // --- 新增：雪花系统 ---
         function createSnow() {
             const geometry = new THREE.BufferGeometry();
@@ -525,7 +521,7 @@
                     rScatter * Math.cos(phi)
                 );
             }
-// wp/electronicminer wish you a Merry Christmas!
+
             update(dt, mode, focusTargetMesh) {
                 let target = this.posTree;
                 
@@ -637,7 +633,7 @@
             for (let i = 0; i < CONFIG.particles.count; i++) {
                 const rand = Math.random();
                 let mesh, type;
-                // wp/electronicminer wish you a Merry Christmas!
+
                 if (rand < 0.40) {
                     mesh = new THREE.Mesh(boxGeo, greenMat);
                     type = 'BOX';
@@ -747,7 +743,7 @@
 
             updatePhotoLayout();
         }
-        // wp/electronicminer wish you a Merry Christmas!
+
         function handleImageUpload(e) {
             const files = e.target.files;
             if(!files.length) return;
@@ -872,7 +868,7 @@
                 debugInfo.innerText = "No hand detected";
             }
         }
-// wp/electronicminer wish you a Merry Christmas!
+
         function setupEvents() {
             window.addEventListener('resize', () => {
                 camera.aspect = window.innerWidth / window.innerHeight;
@@ -923,7 +919,7 @@
 
             composer.render();
         }
-// wp/electronicminer wish you a Merry Christmas!
+
         init();
     </script>
 </body>

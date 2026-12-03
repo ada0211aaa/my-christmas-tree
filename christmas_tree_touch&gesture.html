@@ -1,9 +1,5 @@
 <!--
-  - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
-  - @Author: wp/electronicminer
-  - @Date: 2025-12-08
-  - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
-  - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
+  - 原始版本作者：wp/electronicminer（见 LICENSE）。
 -->
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -96,13 +92,6 @@
             gap: 10px; z-index: 20;
             transition: opacity 0.5s ease;
         }
-/* <!--
-  - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
-  - @Author: wp/electronicminer
-  - @Date: 2025-12-08
-  - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
-  - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
---> */
         .btn-group {
             display: flex; flex-direction: column; gap: 10px; align-items: flex-end;
         }
@@ -200,13 +189,6 @@
             z-index: 200; text-align: center;
             display: none; border-radius: 8px; min-width: 200px;
         }
-/* <!--
-  - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
-  - @Author: wp/electronicminer
-  - @Date: 2025-12-08
-  - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
-  - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
---> */
         /* -------------------------------------------
            【全新升级】Luxury Stats Dashboard 样式
            ------------------------------------------- */
@@ -360,13 +342,6 @@
             <div class="map-container">
                 <script type="text/javascript" id="mapmyvisitors" src="//mapmyvisitors.com/map.js?d=Do5RNQV8KlQIBDC7M2nqc53ejNLOcqy_Rhe1sAITZa8&cl=d4af37&w=a"></script>
             </div>
-<!--
-  - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
-  - @Author: wp/electronicminer
-  - @Date: 2025-12-08
-  - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
-  - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
---> 
             <div class="stats-row">
                 <div class="stats-item" title="总浏览次数">
                     <i class="fas fa-eye" style="color: #64ffda;"></i>
@@ -621,13 +596,6 @@
                 }, { once: true });
             });
         }
-// <!--
-//   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
-//   - @Author: wp/electronicminer
-//   - @Date: 2025-12-08
-//   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
-//   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
-// --> 
         function setupTouchAndClick() {
             const container = document.getElementById('canvas-container');
             container.addEventListener('pointerdown', (e) => {
@@ -684,13 +652,6 @@
                 lastTap = currentTime;
             });
         }
-// <!--
-//   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
-//   - @Author: wp/electronicminer
-//   - @Date: 2025-12-08
-//   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
-//   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
-// --> 
         function sceneFov() {
             const aspect = innerWidth / innerHeight;
             return Math.max(45, 2 * Math.atan(13.5 / (CONFIG.camera.z * aspect)) * 180 / Math.PI);
@@ -918,13 +879,6 @@
                 p.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
             });
         }
-// <!--
-//   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
-//   - @Author: wp/electronicminer
-//   - @Date: 2025-12-08
-//   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
-//   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
-// --> 
         let treeStyles, updateScatterBatches, drawTitle;
         function createParticles() {
             const sphereGeo = new THREE.SphereGeometry(0.5, 16, 12); 
@@ -1031,12 +985,6 @@
             });
         }
 //         <!--
-//   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
-//   - @Author: wp/electronicminer
-//   - @Date: 2025-12-08
-//   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
-//   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
-// --> 
         function loadPredefinedImages() {
             const loader = new THREE.TextureLoader();
             for (const path of CONFIG.preload.images) {
@@ -1113,13 +1061,6 @@
                 cameraStarting = false;
             }
         }
-// <!--
-//   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
-//   - @Author: wp/electronicminer
-//   - @Date: 2025-12-08
-//   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
-//   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
-// --> 
         let resizingPreview = false;
         let lastVideoTime = -1;
         let detectionTimer;
@@ -1269,13 +1210,6 @@
                 }
             });
         }
-// <!--
-//   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
-//   - @Author: wp/electronicminer
-//   - @Date: 2025-12-08
-//   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
-//   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
-// --> 
         function animate() {
             requestAnimationFrame(animate);
             const frameTime = clock.getDelta();
@@ -1331,13 +1265,6 @@
             }
             drawTitle(treeStyles.titleReady && !focused, performance.now());
         }
-// <!--
-//   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
-//   - @Author: wp/electronicminer
-//   - @Date: 2025-12-08
-//   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
-//   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
-// --> 
         init();
     </script>
 </body>
