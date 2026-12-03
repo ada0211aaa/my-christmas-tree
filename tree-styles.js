@@ -19,11 +19,16 @@ export function createTreeStyles(group, scene, star, materials, height, radius) 
 
     const trees = {};
     let ornamentsHidden = false;
+    let wasScattered = false;
+    let gatheringSince = null;
+    let scatterScale = 0;
     let style, started = null;
     let openingAudio = null;
     let titleReady = false;
     function followOpeningAudio(audio) { openingAudio = audio; }
     function select(key) {
+        wasScattered = false;
+        gatheringSince = null;
         openingAudio = null;
         const palette = palettes[key];
         if (style !== key) {
@@ -47,18 +52,27 @@ export function createTreeStyles(group, scene, star, materials, height, radius) 
         started = performance.now();
     }
 
-    function update(now, treeMode, particles, allowOpening = true) {
+    function update(now, treeMode, particles, allowOpening, scattered) {
+        if (wasScattered && treeMode && allowOpening) gatheringSince = now;
+        wasScattered = scattered;
+        if (!treeMode || !allowOpening) gatheringSince = null;
+        const gatherTime = gatheringSince === null ? Infinity : (now - gatheringSince) / 1000;
+        if (gatherTime >= 2) gatheringSince = null;
+        const gathering = gatheringSince !== null;
+        const reveal = THREE.MathUtils.smoothstep(gatherTime, 0.65, 1.95);
+        scatterScale = treeMode ? 1 - THREE.MathUtils.smoothstep(gatherTime, 0.95, 2) : 1;
         const wallTime = started === null ? 5 : (now - started) / 1000;
         if (openingAudio && (!treeMode || !allowOpening || openingAudio.error || openingAudio.ended || wallTime > 6)) {
             openingAudio = null;
         }
         const elapsed = openingAudio ? openingAudio.currentTime : wallTime;
         const growing = treeMode && allowOpening && elapsed < 4;
-        titleReady = treeMode && allowOpening && !growing;
+        titleReady = treeMode && allowOpening && !growing && !gathering;
         ring.visible = growing;
         if (style === 'gold') star.rotation.y = -group.rotation.y;
         const tree = trees[style];
-        tree.root.visible = treeMode;
+        tree.root.visible = treeMode && reveal > 0;
+        tree.root.scale.set(reveal, 1, reveal);
         if (treeMode) tree.update(elapsed, growing, group.rotation.y, now / 1000);
         if (started !== null) {
             if (growing) {
@@ -86,18 +100,19 @@ export function createTreeStyles(group, scene, star, materials, height, radius) 
         if (!growing && style === 'gold') {
             star.material.emissiveIntensity = treeMode ? 1.1 + 0.68 * Math.sin(now * 0.0014) : 1;
         }
-        if (ornamentsHidden !== treeMode) {
+        const hideOrnaments = treeMode && !gathering;
+        if (ornamentsHidden !== hideOrnaments) {
             for (const p of particles) {
                 if (p.type === 'PHOTO') continue;
-                p.mesh.visible = !treeMode;
-                if (treeMode) {
+                p.mesh.visible = !hideOrnaments;
+                if (hideOrnaments) {
                     p.mesh.position.copy(p.posTree);
                     p.mesh.scale.setScalar(p.isDust ? 0 : p.baseScale);
                 }
             }
-            ornamentsHidden = treeMode;
+            ornamentsHidden = hideOrnaments;
         }
-        return growing && elapsed < 3.55;
+        return gathering || (growing && elapsed < 3.55);
     }
-    return { select, update, followOpeningAudio, get titleReady() { return titleReady; } };
+    return { select, update, followOpeningAudio, get scatterScale() { return scatterScale; }, get titleReady() { return titleReady; } };
 }

@@ -1,37 +1,55 @@
-// Classify consecutive hand samples before changing the scene.
+// Distances are relative to the palm, so moving closer to the camera keeps the thresholds stable.
 export function createPhotoGesture() {
     let candidate = null;
     let since = 0;
-    let pinchHeld = false;
     let protectUntil = 0;
     let lastSample = -Infinity;
+    let returnMode = 'TREE';
+    let closedBeforeOpening = false;
 
-    function interrupt() {
+    function missedSample() {
         candidate = null;
     }
 
-    function update(extension, pinch, now, photoFocused) {
-        if (now - lastSample > 300) interrupt();
+    function interrupt() {
+        missedSample();
+        closedBeforeOpening = false;
+    }
+
+    function update({ gap, indexExtended, otherFingersExtended, fist }, now, mode, hasPhotos) {
+        if (now - lastSample > 1200) interrupt();
         lastSample = now;
-        const pose = extension < 1.5 ? 'TREE'
-            : pinch < 0.35 ? 'PINCH'
-            : pinch >= 0.48 ? (extension > 1.7 ? 'SCATTER' : 'RELEASE') : null;
+        let pose = null;
+        if (gap <= 0.38) pose = 'CLOSE';
+        else if (gap >= 0.50) {
+            const openingPair = (closedBeforeOpening && hasPhotos) || mode === 'FOCUS';
+            if (openingPair || (indexExtended && !otherFingersExtended && !fist)) pose = 'OPEN';
+            else if (indexExtended && otherFingersExtended) pose = 'SCATTER';
+            else if (fist) pose = 'TREE';
+        } else if (fist) pose = 'TREE';
+
         if (candidate !== pose) {
             candidate = pose;
             since = now;
         }
-        const held = now - since;
-        if (pose === 'PINCH' && held >= 140 && !pinchHeld) {
-            pinchHeld = true;
-            if (photoFocused && now < protectUntil) return null;
-            protectUntil = now + 3500;
+        if (!pose || now - since < (pose === 'OPEN' || pose === 'CLOSE' ? 140 : 300)) return null;
+        if (mode === 'FOCUS' && now < protectUntil) return null;
+        if (pose === 'OPEN') {
+            if (mode === 'FOCUS') return null;
+            closedBeforeOpening = false;
+            if (!hasPhotos) return 'NO_PHOTOS';
+            returnMode = mode;
+            // Allow time for the photo to fly forward, then stay legible for over a second.
+            protectUntil = now + 1800;
             return 'FOCUS_RANDOM';
         }
-        if (pose && pose !== 'PINCH' && held >= 180) {
-            pinchHeld = false;
-            if (pose !== 'RELEASE' && held >= 300 && (!photoFocused || now >= protectUntil)) return pose;
+        if (pose === 'CLOSE') {
+            closedBeforeOpening = !fist || mode === 'FOCUS';
+            if (mode === 'FOCUS') return returnMode;
+            return fist ? 'TREE' : null;
         }
-        return null;
+        if (pose === 'SCATTER' || pose === 'TREE') closedBeforeOpening = false;
+        return pose;
     }
-    return { update, interrupt };
+    return { update, interrupt, missedSample };
 }

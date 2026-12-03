@@ -17,12 +17,16 @@ export function batchScatterParticles(group, particles) {
         group.add(batch);
         batches.push({batch, meshes});
     }
-    return function updateBatches(visible) {
+    const shrink = new THREE.Vector3();
+    return function updateBatches(scale) {
+        const visible = scale > 0;
+        shrink.setScalar(scale);
         for (const {batch, meshes} of batches) {
             batch.visible = visible;
             if (!visible) continue;
             for (let i = 0; i < meshes.length; i++) {
                 meshes[i].updateMatrix();
+                if (scale < 1) meshes[i].matrix.scale(shrink);
                 batch.setMatrixAt(i, meshes[i].matrix);
             }
             batch.instanceMatrix.needsUpdate = true;

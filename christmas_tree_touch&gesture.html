@@ -1129,23 +1129,27 @@
                 const lm = result.landmarks[0];
                 STATE.hand.x = (lm[9].x - 0.5) * 2; 
                 STATE.hand.y = (lm[9].y - 0.5) * 2;
-                const wrist = lm[0]; const middleMCP = lm[9]; 
-                const handSize = Math.hypot(middleMCP.x - wrist.x, middleMCP.y - wrist.y);
-                if (handSize < 0.02) return;
-                const tips = [lm[8], lm[12], lm[16], lm[20]];
-                let avgTipDist = 0; tips.forEach(t => avgTipDist += Math.hypot(t.x - wrist.x, t.y - wrist.y)); avgTipDist /= 4;
-                const pinchDist = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
-                const extensionRatio = avgTipDist / handSize; const pinchRatio = pinchDist / handSize;
-                const action = photoGesture.update(extensionRatio, pinchRatio, performance.now(), STATE.mode === 'FOCUS');
-                if (action === 'FOCUS_RANDOM') {
-                    if (photoMeshGroup.children.length) window.setMode(action);
-                } else if (action && action !== STATE.mode) {
-                    window.setMode(action);
+                const aspect = video.videoWidth / video.videoHeight || 1;
+                const distance = (a, b) => Math.hypot((lm[a].x - lm[b].x) * aspect, lm[a].y - lm[b].y);
+                const palm = distance(0, 9);
+                if (palm < 0.02) { photoGesture.missedSample(); return; }
+                const extended = tip => distance(0, tip) > distance(0, tip - 2) + 0.14 * palm;
+                const fingers = {
+                    gap: distance(4, 8) / palm,
+                    indexExtended: extended(8),
+                    otherFingersExtended: [12, 16, 20].every(extended),
+                    fist: [8, 12, 16, 20].every(tip => distance(0, tip) < palm * 1.15)
+                };
+                const action = photoGesture.update(fingers, performance.now(), STATE.mode, photoMeshGroup.children.length > 0);
+                if (action === 'NO_PHOTOS') {
+                    debugInfo.textContent = '已识别两指张开，请先点「选择照片」';
+                    return;
                 }
+                if (action && action !== STATE.mode) window.setMode(action);
                 const label = `已识别手势 · ${modeLabels[STATE.mode]}`;
                 if (debugInfo.textContent !== label) debugInfo.textContent = label;
             } else {
-                photoGesture.interrupt();
+                photoGesture.missedSample();
                 STATE.hand.detected = false;
             }
         }
@@ -1243,8 +1247,8 @@
             }
             updateReindeer(clock.elapsedTime);
             const showTree = STATE.mode === 'TREE' || slideshow.active;
-            const hideDeer = treeStyles.update(performance.now(), showTree, particleSystem, !slideshow.active);
-            updateScatterBatches(!showTree);
+            const hideDeer = treeStyles.update(performance.now(), showTree, particleSystem, !slideshow.active, STATE.mode === 'SCATTER');
+            updateScatterBatches(treeStyles.scatterScale);
             if (hideDeer) for (const deer of reindeer) deer.visible = false;
             forest.update(clock.elapsedTime, camera, quality.ratio, quality.detail, STATE.mode === 'TREE');
             updatePhotoScrim(slideshow.active ? flightProgress(slideshow.phase, 0, 1) : 0, camera);
