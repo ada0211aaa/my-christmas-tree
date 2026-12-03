@@ -21,6 +21,7 @@ export function createTreeStyles(group, scene, star, materials, height, radius) 
     let ornamentsHidden = false;
     let style, started = null;
     let openingAudio = null;
+    let titleReady = false;
     function followOpeningAudio(audio) { openingAudio = audio; }
     function select(key) {
         openingAudio = null;
@@ -53,6 +54,7 @@ export function createTreeStyles(group, scene, star, materials, height, radius) 
         }
         const elapsed = openingAudio ? openingAudio.currentTime : wallTime;
         const growing = treeMode && allowOpening && elapsed < 4;
+        titleReady = treeMode && allowOpening && !growing;
         ring.visible = growing;
         if (style === 'gold') star.rotation.y = -group.rotation.y;
         const tree = trees[style];
@@ -97,5 +99,5 @@ export function createTreeStyles(group, scene, star, materials, height, radius) 
         }
         return growing && elapsed < 3.55;
     }
-    return { select, update, followOpeningAudio };
+    return { select, update, followOpeningAudio, get titleReady() { return titleReady; } };
 }

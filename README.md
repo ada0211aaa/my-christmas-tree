@@ -1,93 +1,40 @@
+# 🎄 互动圣诞树
 
-# 🎄 Grand Luxury Tree
+在冬夜的树林里，一棵暖金色的圣诞树随音乐逐层亮起。把自己的照片挂上树，对着摄像头张开手掌，树上的粒子就会散开。再握起拳头，它们会重新聚成一棵树。也可以直接用鼠标或触屏来玩。
 
-[![Contributors](https://img.shields.io/github/contributors/electronicminer/gesture-Christmas_tree-3d_with_photo?color=dark-green)](https://github.com/electronicminer/gesture-Christmas_tree-3d_with_photo/graphs/contributors)
-<div align="center">
-  <img src="https://visitor-badge.laobi.icu/badge?page_id=electronicminer.gesture-christmas-tree" alt="Visitor Badge" />
-  <img src="https://img.shields.io/github/stars/electronicminer/gesture-Christmas_tree-3d_with_photo?style=social" alt="GitHub stars" />
-</div>
-哈喽！这是一个为了庆祝圣诞节写的小项目。✨
+**效果预览**　[看圣诞树开场](./圣诞树开场素材.mp4) · [看粒子散开、再合拢](./圣诞树散开再合拢.mp4)
 
-原本只是想画一棵普通的 3D 圣诞树，但觉得不够酷，于是加上了 **手势识别** 和 **粒子特效**。现在你可以通过摄像头“隔空”控制这棵树，还能把自己喜欢的照片挂上去。
+## 本地运行
 
-虽然只有几百行代码，但视觉效果拉满了（特别是在大屏幕上）。
-
-点击下面的链接可以直接访问：支持全平台
-https://electronicminer.github.io/gesture-Christmas_tree-3d_with_photo/christmas_tree_touch&gesture.html
-
-<img width="2559" height="1439" alt="image" src="https://github.com/user-attachments/assets/45f3ec57-00b5-4989-b3b2-484772ad95cf" />
-
-
-## 🤔 这是啥？(Intro)
-
-这不是那种静态的网页贺卡。这是一棵由 **几千个粒子** 组成的动态树。
-我接入了 Google 的 MediaPipe，所以它能看懂你的手势。
-
-* **粒子特效**：树会呼吸、旋转，还能炸裂成满天星。
-* **隔空控物**：不需要鼠标，对着摄像头挥挥手就能控制它（感觉像奇异博士）。
-* **挂载回忆**：点右上角的按钮上传照片，它们会变成带金框的拍立得，飘在树周围。
-* **极简审美**：只有黑金配色，没有花里胡哨的装饰，主打一个“高级感”。
-<img width="2557" height="1291" alt="image" src="https://github.com/user-attachments/assets/d7d31b4c-bf4d-49b2-b922-79813bbddba5" />
-
-<img width="2559" height="1294" alt="image" src="https://github.com/user-attachments/assets/d7e4e982-3042-449d-8898-105048aeac1d" />
-
-
-## 🛠️ 用了什么 (Tech)
-
-纯纯的前端魔法，没用复杂的框架：
-* **Three.js** - 搞定 3D 渲染和粒子系统。
-* **MediaPipe** - 搞定手势识别（这东西太强了）。
-* **原生 JS (ES Modules)** - 手搓核心逻辑。
-
-## 🎮 怎么玩？(Controls)
-
-第一次玩建议把音响打开（虽然还没加背景音乐，但你可以自己放首 Jingle Bells 🎵）。
-
-### 🖐️ 手势模式 (重点！)
-确保浏览器允许使用摄像头，然后：
-1.  **张开手掌 (🖐️)**：这就是“炸裂模式”！树会散开变成星云，你可以转动视角。
-2.  **握紧拳头 (✊)**：收！粒子会重新聚合成圣诞树。
-3.  **捏合手指 (🤏)**：就像在捏东西一样，它会随机抓取一张照片放大给你看。
-
-### 🖱️ 鼠标党
-* 左键拖拽旋转，滚轮缩放。
-* **H 键**：按下可以隐藏所有 UI，用来截图或录屏当壁纸很棒。
-
-## 🚀 跑起来 (How to Run)
-
-⚠️ **注意：** 因为用到了 ES Modules 和摄像头权限，**千万不要直接双击 `index.html` 打开**，浏览器会报错（CORS 策略限制）。你得起一个本地服务器。
-
-**如果你有 VS Code (推荐):**
-装个 `Live Server` 插件，右键 `index.html` -> "Open with Live Server"。搞定。
-
-**如果你是 Python 大佬:**
-在目录下打开终端：
-```bash
-python -m http.server 8000
-````
-
-然后浏览器访问 `localhost:8000`。
-
-**如果你习惯 Node.js:**
+在项目根目录打开终端，用 Python 3 启动静态服务器：
 
 ```bash
-npx http-server .
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
+打开[互动圣诞树页面](http://localhost:8000/christmas_tree_touch%26gesture.html)。如果浏览器拦住了音乐自动播放，点击「点亮圣诞树 ♪」即可进入。结束时在终端按 `Ctrl+C`。
 
+项目无需构建。页面通过 CDN 加载 Three.js，开启手势时还会下载 MediaPipe 的识别模型，因此运行时需要联网。
 
-**Merry Christmas\! 🎅**
-如果你觉得这项目有点意思，欢迎 Star，或者 Fork 改成你喜欢的颜色！
+## 换树、挂照片、看相册
 
-新增移动端网页支持
-## Contributors ✨
+- **重播开场**　点击「暖金」或「冰蓝」，即可观看对应风格的亮灯动画。再点一次当前风格，就能重播。
+- **挂上照片**　点击「选择照片」可一次选多张图片，也可以用「选择照片文件夹」整批导入。拖动画面旋转圣诞树，点中一张照片就能放大，点空白处回到树景。
+- **播放相册**　点击「循环展示照片」，照片会依次飞到眼前。按钮上显示照片张数和一轮所需时间，再点「停止循环」即可收起相册。
+- **全屏观看**　点击「全屏沉浸」收起界面，长按画面或按 `Esc` 退出。音乐可以在控制面板中单独暂停或播放。
 
-感谢所有为本项目做出贡献的开发者：
+## 用手势或屏幕按钮控制
 
-<a href="https://github.com/electronicminer/gesture-Christmas_tree-3d_with_photo/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=electronicminer/gesture-Christmas_tree-3d_with_photo" />
-</a>
+点击「开启手势控制」并允许浏览器使用摄像头。摄像头预览显示在星形窗口中，可以拖动位置、调节大小。使用摄像头时，请通过本机 localhost 或 HTTPS 打开页面。
 
-## 📊 Star History
+| 想看到的效果 | 对着摄像头做 | 屏幕按钮 |
+| --- | --- | --- |
+| 让树上的粒子散开 | 张开手掌 | ✨ |
+| 把粒子重新聚成树 | 握拳 | 🎄 |
+| 随机放大一张已导入的照片 | 拇指与食指捏合 | 🔍 |
 
-[![Star History Chart](https://api.star-history.com/svg?repos=electronicminer/gesture-Christmas_tree-3d_with_photo&type=Date)](https://star-history.com/#electronicminer/gesture-Christmas_tree-3d_with_photo&Date)
+## 项目入口
+
+[主页面](./christmas_tree_touch%26gesture.html) 负责组装场景与交互。[暖金树](./gold-tree.js)和[冰蓝树](./frost-tree.js)分别实现两种树形，[照片动画](./photo-flight.js)控制照片飞入时的位置和节奏，[手势识别](./gesture-detector.js)负责加载摄像头画面的识别模型。
+
+本项目沿用原作的 [MIT 许可证](./LICENSE)。

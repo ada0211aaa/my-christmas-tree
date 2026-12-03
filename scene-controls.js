@@ -1,6 +1,16 @@
-export function setupSceneControls() {
+import * as THREE from 'three';
+
+export function createTitleOverlay(renderer) {
     // Lift the exact gilded lettering, sleigh and swashes off the supplied artwork.
     const title = document.getElementById('reference-title');
+    const texture = new THREE.CanvasTexture(title);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const material = new THREE.SpriteMaterial({ map: texture, transparent: true, toneMapped: false, depthTest: false, depthWrite: false });
+    const sprite = new THREE.Sprite(material);
+    const layer = new THREE.Scene();
+    layer.add(sprite);
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 4);
+    camera.position.z = 1;
     const original = new Image();
     original.onload = () => {
         const ctx = title.getContext('2d');
@@ -14,8 +24,28 @@ export function setupSceneControls() {
             pixels.data[i+3] = inTitle && !treeTip ? Math.min(255,Math.max(0,(gold-2)*8)) : 0;
         }
         ctx.putImageData(pixels,0,0);
+        texture.needsUpdate = true;
     };
     original.src = './christmas-reference.png';
+    let appeared = null;
+    return function drawTitle(visible, now) {
+        if (!visible) { appeared = null; return; }
+        if (appeared === null) appeared = now;
+        const age = (now - appeared) / 1000;
+        material.opacity = Math.min(1, age / 0.12);
+        material.color.setScalar(1 + 0.9 * Math.exp(-8 * age));
+        const width = Math.min(innerWidth * (innerWidth < 700 ? 0.78 : 0.443), innerHeight * 0.80);
+        const height = width * title.height / title.width;
+        sprite.scale.set(2 * width / innerWidth, 2 * height / innerHeight, 1);
+        sprite.position.y = 1 - 0.027 - height / innerHeight;
+        const clear = renderer.autoClear;
+        renderer.autoClear = false;
+        renderer.render(layer, camera);
+        renderer.autoClear = clear;
+    };
+}
+
+export function setupSceneControls() {
     const panel=document.querySelector('.controls-wrapper');
     const toggle=document.getElementById('panel-toggle');
     const enter=document.getElementById('immerse');

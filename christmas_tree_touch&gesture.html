@@ -319,7 +319,7 @@
     <div id="canvas-container"></div>
 
     <div id="ui-layer">
-        <h1 aria-label="Merry Christmas"><canvas id="reference-title" width="740" height="167" aria-hidden="true"></canvas></h1>
+        <h1 aria-label="Merry Christmas" style="position:absolute;clip-path:inset(100%)"><canvas id="reference-title" width="740" height="167" aria-hidden="true"></canvas></h1>
         
         <div class="controls-wrapper">
             <button type="button" class="panel-toggle" id="panel-toggle" aria-controls="scene-options" aria-expanded="true">收起 −</button>
@@ -401,13 +401,14 @@
         import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
         import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
         import { createForestScene } from './forest-scene.js';
-        import { adaptiveQuality, setupSceneControls } from './scene-controls.js';
+        import { adaptiveQuality, setupSceneControls, createTitleOverlay } from './scene-controls.js';
         import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
         import { placeFlyingPhoto, flightProgress, createPhotoScrim } from './photo-flight.js';
         import { batchScatterParticles } from './scatter-batches.js';
         import { createTreeStyles } from './tree-styles.js';
         import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
         import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'; 
+        import { createPhotoGesture } from './photo-gesture.js';
         import { createGestureDetector } from './gesture-detector.js';
 
         // --- 核心配置 ---
@@ -561,6 +562,7 @@
             loadPredefinedImages();
             setupPostProcessing();
             quality = adaptiveQuality(renderer, composer);
+            drawTitle = createTitleOverlay(renderer);
             setupSceneControls();
             setupEvents();
             setupTouchAndClick();
@@ -923,7 +925,7 @@
 //   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
 //   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
 // --> 
-        let treeStyles, updateScatterBatches;
+        let treeStyles, updateScatterBatches, drawTitle;
         function createParticles() {
             const sphereGeo = new THREE.SphereGeometry(0.5, 16, 12); 
             const boxGeo = new THREE.BoxGeometry(0.55, 0.55, 0.55); 
@@ -1061,14 +1063,14 @@
         }
 
         let cameraStarting = false;
-        let pinchHeld = false;
+        let photoGesture = createPhotoGesture();
         let detectionFailures = 0;
 
         function stopFailedCamera(message) {
             isCameraRunning = false;
             clearTimeout(detectionTimer);
             STATE.hand.detected = false;
-            pinchHeld = false;
+            photoGesture = createPhotoGesture();
             for (const track of video.srcObject?.getTracks() || []) track.stop();
             video.srcObject = null;
             try { handLandmarker?.close(); }
@@ -1126,7 +1128,7 @@
             lastFreshFrame = performance.now();
             if (document.hidden) {
                 STATE.hand.detected = false;
-                pinchHeld = false;
+                photoGesture.interrupt();
             }
         });
         function scheduleDetection(delay = 0) {
@@ -1138,7 +1140,7 @@
             const now = performance.now();
             if (document.hidden || resizingPreview || slideshow.active) {
                 STATE.hand.detected = false;
-                pinchHeld = false;
+                photoGesture.interrupt();
                 lastFreshFrame = now;
                 scheduleDetection(150);
                 return;
@@ -1193,24 +1195,16 @@
                 let avgTipDist = 0; tips.forEach(t => avgTipDist += Math.hypot(t.x - wrist.x, t.y - wrist.y)); avgTipDist /= 4;
                 const pinchDist = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
                 const extensionRatio = avgTipDist / handSize; const pinchRatio = pinchDist / handSize;
-                if (extensionRatio < 1.5) {
-                    pinchHeld = false;
-                    STATE.mode = 'TREE';
-                    STATE.focusTarget = null;
-                } else {
-                    if (pinchRatio >= 0.48) pinchHeld = false;
-                    if (!pinchHeld && pinchRatio < 0.35) {
-                        pinchHeld = true;
-                        if (photoMeshGroup.children.length) window.setMode('FOCUS_RANDOM');
-                    } else if (!pinchHeld && extensionRatio > 1.7) {
-                        STATE.mode = 'SCATTER';
-                        STATE.focusTarget = null;
-                    }
+                const action = photoGesture.update(extensionRatio, pinchRatio, performance.now(), STATE.mode === 'FOCUS');
+                if (action === 'FOCUS_RANDOM') {
+                    if (photoMeshGroup.children.length) window.setMode(action);
+                } else if (action && action !== STATE.mode) {
+                    window.setMode(action);
                 }
                 const label = `已识别手势 · ${modeLabels[STATE.mode]}`;
                 if (debugInfo.textContent !== label) debugInfo.textContent = label;
             } else {
-                pinchHeld = false;
+                photoGesture.interrupt();
                 STATE.hand.detected = false;
             }
         }
@@ -1335,6 +1329,7 @@
                 renderer.autoClear = true;
                 scene.background = background;
             }
+            drawTitle(treeStyles.titleReady && !focused, performance.now());
         }
 // <!--
 //   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
